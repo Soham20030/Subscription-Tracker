@@ -61,21 +61,41 @@ const Dashboard = () => {
     }).format(amount);
   };
 
-  const calculateStats = () => {
-    const totalMonthly = subscriptions.reduce((total, sub) => {
-      let monthlyAmount = sub.cost;
-      if (sub.billing_cycle === 'yearly') {
-        monthlyAmount = sub.cost / 12;
-      } else if (sub.billing_cycle === 'custom' && sub.custom_cycle_days) {
-        monthlyAmount = (sub.cost / sub.custom_cycle_days) * 30.44; // Average days in month
+const calculateStats = () => {
+  let totalMonthly = 0;
+  
+  subscriptions.forEach(sub => {
+    // Parse cost as float and validate
+    const cost = parseFloat(sub.cost);
+    if (isNaN(cost)) {
+      console.warn('Invalid cost found:', sub.cost, 'for subscription:', sub.name);
+      return; // Skip this subscription
+    }
+
+    let monthlyAmount = cost;
+    const billingCycle = (sub.billing_cycle || '').toLowerCase();
+    const customCycleDays = sub.custom_cycle_days;
+
+    if (billingCycle === 'yearly') {
+      monthlyAmount = cost / 12;
+    } else if (billingCycle === 'custom') {
+      const days = parseInt(customCycleDays);
+      if (!isNaN(days) && days > 0) {
+        monthlyAmount = (cost / days) * 30.44; // Average days per month
+      } else {
+        console.warn('Invalid custom cycle days:', customCycleDays, 'for subscription:', sub.name);
+        // Fallback to treating as monthly
+        monthlyAmount = cost;
       }
-      return total + monthlyAmount;
-    }, 0);
+    }
 
-    const totalYearly = totalMonthly * 12;
+    totalMonthly += monthlyAmount;
+  });
 
-    return { totalMonthly, totalYearly };
-  };
+  const totalYearly = totalMonthly * 12;
+  return { totalMonthly, totalYearly };
+};
+
 
   const { totalMonthly, totalYearly } = calculateStats();
 

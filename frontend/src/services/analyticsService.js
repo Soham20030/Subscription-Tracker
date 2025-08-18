@@ -12,58 +12,73 @@ class AnalyticsService {
     }
   }
 
-  calculateAnalytics(subscriptions) {
-    // Calculate monthly spending by category
-    const categorySpending = {};
-    const billingCycleBreakdown = {};
-    let totalMonthly = 0;
-    let totalYearly = 0;
+calculateAnalytics(subscriptions) {
+  const categorySpending = {};
+  const billingCycleBreakdown = {};
+  let totalMonthly = 0;
 
-    subscriptions.forEach(sub => {
-      // Convert all costs to monthly for comparison
-      let monthlyAmount = sub.cost;
-      if (sub.billing_cycle === 'yearly') {
-        monthlyAmount = sub.cost / 12;
-      } else if (sub.billing_cycle === 'custom' && sub.custom_cycle_days) {
-        monthlyAmount = (sub.cost / sub.custom_cycle_days) * 30.44;
+  subscriptions.forEach(sub => {
+    // Parse and validate cost
+    const cost = parseFloat(sub.cost);
+    if (isNaN(cost)) {
+      console.warn('Invalid cost found:', sub.cost, 'for subscription:', sub.name);
+      return; // Skip this subscription
+    }
+
+    // Convert all costs to monthly for comparison
+    let monthlyAmount = cost;
+    const billingCycle = (sub.billing_cycle || '').toLowerCase();
+    const customCycleDays = sub.custom_cycle_days;
+
+    if (billingCycle === 'yearly') {
+      monthlyAmount = cost / 12;
+    } else if (billingCycle === 'custom') {
+      const days = parseInt(customCycleDays);
+      if (!isNaN(days) && days > 0) {
+        monthlyAmount = (cost / days) * 30.44;
+      } else {
+        console.warn('Invalid custom cycle days:', customCycleDays, 'for subscription:', sub.name);
+        monthlyAmount = cost; // Fallback to monthly
       }
+    }
 
-      totalMonthly += monthlyAmount;
+    totalMonthly += monthlyAmount;
 
-      // Category breakdown
-      const categoryName = sub.category_name || 'Other';
-      if (!categorySpending[categoryName]) {
-        categorySpending[categoryName] = {
-          amount: 0,
-          color: sub.category_color || '#95a5a6',
-          count: 0
-        };
-      }
-      categorySpending[categoryName].amount += monthlyAmount;
-      categorySpending[categoryName].count += 1;
+    // Category breakdown
+    const categoryName = sub.category_name || 'Other';
+    if (!categorySpending[categoryName]) {
+      categorySpending[categoryName] = {
+        amount: 0,
+        color: sub.category_color || '#95a5a6',
+        count: 0
+      };
+    }
+    categorySpending[categoryName].amount += monthlyAmount;
+    categorySpending[categoryName].count += 1;
 
-      // Billing cycle breakdown
-      if (!billingCycleBreakdown[sub.billing_cycle]) {
-        billingCycleBreakdown[sub.billing_cycle] = {
-          amount: 0,
-          count: 0
-        };
-      }
-      billingCycleBreakdown[sub.billing_cycle].amount += monthlyAmount;
-      billingCycleBreakdown[sub.billing_cycle].count += 1;
-    });
+    // Billing cycle breakdown
+    if (!billingCycleBreakdown[sub.billing_cycle]) {
+      billingCycleBreakdown[sub.billing_cycle] = {
+        amount: 0,
+        count: 0
+      };
+    }
+    billingCycleBreakdown[sub.billing_cycle].amount += monthlyAmount;
+    billingCycleBreakdown[sub.billing_cycle].count += 1;
+  });
 
-    totalYearly = totalMonthly * 12;
+  const totalYearly = totalMonthly * 12;
 
-    return {
-      totalMonthly,
-      totalYearly,
-      totalSubscriptions: subscriptions.length,
-      categorySpending,
-      billingCycleBreakdown,
-      subscriptions
-    };
-  }
+  return {
+    totalMonthly,
+    totalYearly,
+    totalSubscriptions: subscriptions.length,
+    categorySpending,
+    billingCycleBreakdown,
+    subscriptions
+  };
+}
+
 
   // Family Plan Optimization
   calculateFamilyOptimization(subscriptions) {
