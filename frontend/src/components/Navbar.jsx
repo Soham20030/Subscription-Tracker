@@ -14,6 +14,7 @@ const Navbar = () => {
           {user ? (
             <>
               <Link to="/dashboard" className="btn btn-secondary">Dashboard</Link>
+              <Link to="/analytics" className="btn btn-secondary">Analytics</Link>
               <span>Hello, {user.first_name}!</span>
               <button onClick={logout} className="btn btn-secondary">
                 Logout

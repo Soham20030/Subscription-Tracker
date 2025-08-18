@@ -14,8 +14,8 @@ class Subscription {
         category_id
       } = subscriptionData;
 
-      // Calculate next billing date
-      const nextBillingDate = this.calculateNextBillingDate(start_date, billing_cycle, custom_cycle_days);
+      // Calculate next billing date using class name (not this)
+      const nextBillingDate = Subscription.calculateNextBillingDate(start_date, billing_cycle, custom_cycle_days);
 
       const result = await pool.query(
         `INSERT INTO subscriptions 
@@ -76,8 +76,8 @@ class Subscription {
         category_id
       } = updateData;
 
-      // Recalculate next billing date if billing cycle or start date changed
-      const nextBillingDate = this.calculateNextBillingDate(start_date, billing_cycle, custom_cycle_days);
+      // Recalculate next billing date using class name (not this)
+      const nextBillingDate = Subscription.calculateNextBillingDate(start_date, billing_cycle, custom_cycle_days);
 
       const result = await pool.query(
         `UPDATE subscriptions 
@@ -102,7 +102,7 @@ class Subscription {
         'UPDATE subscriptions SET is_active = false WHERE id = $1 AND user_id = $2 RETURNING *',
         [id, userId]
       );
-      return result.rows[0];
+      return result.rows;
     } catch (error) {
       throw error;
     }
@@ -138,9 +138,9 @@ class Subscription {
          FROM subscriptions s 
          LEFT JOIN categories c ON s.category_id = c.id 
          WHERE s.user_id = $1 AND s.is_active = true 
-         AND s.next_billing_date <= CURRENT_DATE + INTERVAL '$2 days'
+         AND s.next_billing_date <= CURRENT_DATE + INTERVAL '${days} days'
          ORDER BY s.next_billing_date ASC`,
-        [userId, days]
+        [userId]
       );
       return result.rows;
     } catch (error) {
