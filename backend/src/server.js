@@ -10,7 +10,7 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware
+// Simple CORS - allows all origins for now
 app.use(cors());
 app.use(express.json());
 
@@ -18,7 +18,11 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/subscriptions', subscriptionRoutes);
 
-// Test database route
+// Test routes
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'OK', message: 'Server is running!' });
+});
+
 app.get('/api/test', async (req, res) => {
   try {
     const result = await pool.query('SELECT NOW()');
@@ -35,7 +39,6 @@ app.get('/api/test', async (req, res) => {
   }
 });
 
-// Test categories route
 app.get('/api/categories', async (req, res) => {
   try {
     const result = await pool.query('SELECT * FROM categories ORDER BY name');
@@ -46,5 +49,5 @@ app.get('/api/categories', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log(`🚀 Server running on port ${PORT}`);
 });
