@@ -67,11 +67,11 @@ app.get('/api/setup-db', async (req, res) => {
     `);
     console.log('Users table created');
 
-    // Create categories table
+    // Create categories table with UNIQUE constraint
     await pool.query(`
       CREATE TABLE IF NOT EXISTS categories (
         id SERIAL PRIMARY KEY,
-        name VARCHAR(100) NOT NULL,
+        name VARCHAR(100) UNIQUE NOT NULL,
         color VARCHAR(7) DEFAULT '#3498db',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
@@ -99,7 +99,7 @@ app.get('/api/setup-db', async (req, res) => {
     `);
     console.log('Subscriptions table created');
 
-    // Insert default categories
+    // Insert default categories (now with UNIQUE constraint on name)
     await pool.query(`
       INSERT INTO categories (name, color) VALUES 
       ('Entertainment', '#e74c3c'),
@@ -130,6 +130,7 @@ app.get('/api/setup-db', async (req, res) => {
     });
   }
 });
+
 
 
 
