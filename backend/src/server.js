@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import pool from '../config/database.js';
 import authRoutes from '../routes/auth.js';
+import subscriptionRoutes from '../routes/subscriptions.js';
 
 dotenv.config();
 
@@ -15,6 +16,7 @@ app.use(express.json());
 
 // Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/subscriptions', subscriptionRoutes);
 
 // Test database route
 app.get('/api/test', async (req, res) => {
