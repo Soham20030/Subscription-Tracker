@@ -53,6 +53,11 @@ app.get('/api/setup-db', async (req, res) => {
   try {
     console.log('Starting database setup...');
     
+    // Drop existing tables to recreate with proper constraints
+    await pool.query('DROP TABLE IF EXISTS subscriptions CASCADE');
+    await pool.query('DROP TABLE IF EXISTS categories CASCADE');
+    console.log('Existing tables dropped');
+    
     // Create users table
     await pool.query(`
       CREATE TABLE IF NOT EXISTS users (
@@ -69,7 +74,7 @@ app.get('/api/setup-db', async (req, res) => {
 
     // Create categories table with UNIQUE constraint
     await pool.query(`
-      CREATE TABLE IF NOT EXISTS categories (
+      CREATE TABLE categories (
         id SERIAL PRIMARY KEY,
         name VARCHAR(100) UNIQUE NOT NULL,
         color VARCHAR(7) DEFAULT '#3498db',
@@ -80,7 +85,7 @@ app.get('/api/setup-db', async (req, res) => {
 
     // Create subscriptions table
     await pool.query(`
-      CREATE TABLE IF NOT EXISTS subscriptions (
+      CREATE TABLE subscriptions (
         id SERIAL PRIMARY KEY,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
@@ -99,7 +104,7 @@ app.get('/api/setup-db', async (req, res) => {
     `);
     console.log('Subscriptions table created');
 
-    // Insert default categories (now with UNIQUE constraint on name)
+    // Insert default categories
     await pool.query(`
       INSERT INTO categories (name, color) VALUES 
       ('Entertainment', '#e74c3c'),
@@ -110,7 +115,6 @@ app.get('/api/setup-db', async (req, res) => {
       ('Storage', '#34495e'),
       ('News', '#95a5a6'),
       ('Other', '#7f8c8d')
-      ON CONFLICT (name) DO NOTHING
     `);
     console.log('Categories inserted');
 
@@ -130,6 +134,7 @@ app.get('/api/setup-db', async (req, res) => {
     });
   }
 });
+
 
 
 
