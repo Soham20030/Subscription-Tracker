@@ -48,6 +48,64 @@ app.get('/api/categories', async (req, res) => {
   }
 });
 
+app.get('/api/setup-db', async (req, res) => {
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        email VARCHAR(255) UNIQUE NOT NULL,
+        password VARCHAR(255) NOT NULL,
+        first_name VARCHAR(100) NOT NULL,
+        last_name VARCHAR(100) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS categories (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        color VARCHAR(7) DEFAULT '#3498db',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS subscriptions (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+        name VARCHAR(255) NOT NULL,
+        description TEXT,
+        cost DECIMAL(10,2) NOT NULL,
+        currency VARCHAR(3) DEFAULT 'INR',
+        billing_cycle VARCHAR(20) NOT NULL,
+        custom_cycle_days INTEGER,
+        start_date DATE NOT NULL,
+        next_billing_date DATE NOT NULL,
+        is_active BOOLEAN DEFAULT true,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await pool.query(`
+      INSERT INTO categories (name, color) VALUES 
+      ('Entertainment', '#e74c3c'),
+      ('Productivity', '#3498db'),
+      ('Food Delivery', '#f39c12'),
+      ('Fitness', '#2ecc71'),
+      ('Music', '#9b59b6'),
+      ('Storage', '#34495e'),
+      ('News', '#95a5a6'),
+      ('Other', '#7f8c8d')
+      ON CONFLICT DO NOTHING;
+    `);
+
+    res.json({ message: 'Database setup completed successfully!' });
+  } catch (error) {
+    res.json({ error: error.message });
+  }
+});
+
+
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });
