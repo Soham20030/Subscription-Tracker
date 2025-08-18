@@ -1,4 +1,6 @@
-const API_BASE_URL = 'http://localhost:5000/api';
+const API_BASE_URL = import.meta.env.PROD 
+  ? 'https://subscription-tracker-production-c61f.up.railway.app/api'
+  : 'http://localhost:5000/api';
 
 class ApiService {
   constructor() {
