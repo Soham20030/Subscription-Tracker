@@ -48,8 +48,12 @@ app.get('/api/categories', async (req, res) => {
   }
 });
 
+// Temporary database setup route - REMOVE AFTER USE
 app.get('/api/setup-db', async (req, res) => {
   try {
+    console.log('Starting database setup...');
+    
+    // Create users table
     await pool.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
@@ -59,15 +63,23 @@ app.get('/api/setup-db', async (req, res) => {
         last_name VARCHAR(100) NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      );
+      )
+    `);
+    console.log('Users table created');
 
+    // Create categories table
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS categories (
         id SERIAL PRIMARY KEY,
         name VARCHAR(100) NOT NULL,
         color VARCHAR(7) DEFAULT '#3498db',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      );
+      )
+    `);
+    console.log('Categories table created');
 
+    // Create subscriptions table
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS subscriptions (
         id SERIAL PRIMARY KEY,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -83,9 +95,11 @@ app.get('/api/setup-db', async (req, res) => {
         is_active BOOLEAN DEFAULT true,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      );
+      )
     `);
+    console.log('Subscriptions table created');
 
+    // Insert default categories
     await pool.query(`
       INSERT INTO categories (name, color) VALUES 
       ('Entertainment', '#e74c3c'),
@@ -96,14 +110,27 @@ app.get('/api/setup-db', async (req, res) => {
       ('Storage', '#34495e'),
       ('News', '#95a5a6'),
       ('Other', '#7f8c8d')
-      ON CONFLICT DO NOTHING;
+      ON CONFLICT (name) DO NOTHING
     `);
+    console.log('Categories inserted');
 
-    res.json({ message: 'Database setup completed successfully!' });
+    console.log('Database setup completed successfully!');
+    res.json({ 
+      message: 'Database setup completed successfully!',
+      tables: ['users', 'categories', 'subscriptions'],
+      categories: 8
+    });
+
   } catch (error) {
-    res.json({ error: error.message });
+    console.error('Database setup error:', error.message);
+    console.error('Full error:', error);
+    res.status(500).json({ 
+      error: error.message,
+      details: 'Check server logs for more information'
+    });
   }
 });
+
 
 
 app.listen(PORT, () => {
